@@ -29,7 +29,7 @@ class WindowMock extends EventEmitter {
   }
   isDestroyed() { return false; }
   isVisible() { return this.visible; }
-  setAlwaysOnTop(value) { this.topmost = value; this.calls.push({ method: "setAlwaysOnTop", value }); }
+  setAlwaysOnTop(value, level) { this.topmost = value; this.calls.push({ method: "setAlwaysOnTop", value, level }); }
   moveTop() { this.calls.push({ method: "moveTop" }); }
   setIgnoreMouseEvents(value) { this.ignored = value; this.calls.push({ method: "setIgnoreMouseEvents", value }); }
   setBounds(bounds) { this.bounds = { ...bounds }; }
@@ -78,6 +78,8 @@ pet.emit("ready-to-show");
 assert.equal(pet.visible, true);
 assert.equal(pet.topmost, true);
 assert(pet.calls.some(call => call.method === "moveTop"));
+assert(pet.calls.some(call => call.method === "setAlwaysOnTop" && call.value === false), "initial recovery clears the old native z-order group first");
+assert(pet.calls.filter(call => call.method === "setAlwaysOnTop" && call.value).every(call => call.level === "pop-up-menu"), "never enter Electron 37's behind-taskbar floating branch");
 
 // Lose visibility/z-order after startup, then simulate the guard tick.
 pet.visible = false; pet.topmost = false;

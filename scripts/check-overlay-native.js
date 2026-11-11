@@ -9,6 +9,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { execFileSync } = require("node:child_process");
 const root = path.resolve(__dirname, "..");
 const qaDir = path.join(root, "qa");
 fs.mkdirSync(qaDir, { recursive: true });
@@ -78,16 +79,30 @@ app.whenReady().then(async () => {
       samples.push(sample);
     }
     const bounds = win.getBounds();
+    const nativeHandle = win.getNativeWindowHandle().readBigUInt64LE().toString();
+    function readNativeState() {
+      const text = execFileSync("pwsh.exe", ["-NoProfile", "-File", path.join(root, "scripts", "read-overlay-window-state.ps1"), "-TargetProcessId", String(process.pid)], { encoding: "utf8", windowsHide: true });
+      const value = JSON.parse(text);
+      const host = (Array.isArray(value) ? value : [value]).find(item => item.Handle === nativeHandle);
+      assert(host, "the OS must report the real test host HWND");
+      assert.equal(host.Topmost, true, "native WS_EX_TOPMOST must exist, not just Electron's reported state");
+      assert.equal(host.NoActivate, true);
+      return host;
+    }
     cursor.x = bounds.x + 152; cursor.y = bounds.y + 230;
     context.nativeQA.updatePetInput();
+    const acceptingMouse = readNativeState();
+    assert.equal(acceptingMouse.Transparent, false);
     cursor.x = bounds.x - 20; cursor.y = bounds.y - 20;
     context.nativeQA.updatePetInput();
+    const passingMouse = readNativeState();
+    assert.equal(passingMouse.Transparent, true);
     assert.equal(win.isFocused(), false);
     fs.writeFileSync(path.join(qaDir, "overlay-native-check.json"), JSON.stringify({
-      ok: true, samples, bounds, realNativeWindow: true, desktopInputInjected: false, userSettingsRead: false,
+      ok: true, samples, bounds, acceptingMouse, passingMouse, realNativeWindow: true, desktopInputInjected: false, userSettingsRead: false,
       limitation: "Native host hide/topmost restoration only. Physical mouse dragging and every third-party fullscreen app are not exercised."
     }, null, 2));
-    console.log("PASS: 12 real native hidden/topmost recovery cycles; no focus, user settings or desktop input.");
+    console.log("PASS: 12 native recovery cycles plus real HWND TOPMOST/NOACTIVATE and click-through flags; no focus or desktop input.");
     for (const window of windows) if (!window.isDestroyed()) window.destroy();
     app.exit(0);
   } catch (error) {

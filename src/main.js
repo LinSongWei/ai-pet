@@ -8,15 +8,20 @@ const { updateDragDirection } = require("./drag-direction");
 const { PET_WINDOW_SIZE, constrainPetBounds, petBoundsFromNative } = require("./window-geometry");
 const { createOverlayState } = require("./overlay-state");
 const { ALLOWED_EMOTIONS, buildSystemPrompt, detectEmotion, readCompletion, cleanMessages } = require("./ai-client");
+// On Windows Electron 37 treats "floating" as behind the taskbar and can
+// demote the native TOPMOST group. Use a level without that special branch.
+const PET_TOPMOST_LEVEL = "pop-up-menu";
 
 app.disableHardwareAcceleration();
 app.commandLine.appendSwitch("disable-gpu");
 app.commandLine.appendSwitch("disable-gpu-compositing");
 app.commandLine.appendSwitch("disable-features", "Vulkan,UseDawn,WebGPU");
 app.setName("若娜瓦AI桌宠");
-const isTest = process.argv.includes("--smoke-test") || process.argv.includes("--capture-test");
+const inputProbe = process.argv.includes("--input-test");
+const fixedInputProbe = inputProbe && process.argv.includes("--fixed-input");
+const isTest = inputProbe || process.argv.includes("--smoke-test") || process.argv.includes("--capture-test");
 app.setPath("userData", isTest
-  ? path.join(process.cwd(), "qa", "test-profile")
+  ? path.join(process.cwd(), "qa", inputProbe ? "input-probe-profile" : "test-profile")
   : path.join(app.getPath("appData"), "RonovaAIDesktopPet"));
 
 const defaults = Object.freeze({
@@ -37,6 +42,12 @@ const overlayState = createOverlayState();
 let activeDrag = null;
 const requests = new Map();
 const iconPath = path.join(__dirname, "../assets/app-icon.ico");
+function traceInput(type, details = {}) {
+  if (!inputProbe) return;
+  const directory = path.join(process.cwd(), "qa");
+  fs.mkdirSync(directory, { recursive: true });
+  fs.appendFileSync(path.join(directory, "input-probe.jsonl"), JSON.stringify({ at: Date.now(), type, ...details }) + "\n");
+}
 
 function settingsPath() { return path.join(app.getPath("userData"), "settings.json"); }
 function readSettings() {
@@ -162,21 +173,25 @@ function setPetMouseIgnored(enabled) {
   if (!petWindow || petWindow.isDestroyed()) return;
   // The native host owns this flag. An old renderer message must never make
   // an active drag click-through or disagree with a cached renderer boolean.
-  const next = activeDrag ? false : Boolean(enabled);
+  const next = fixedInputProbe || activeDrag ? false : Boolean(enabled);
   if (next === mouseIgnored) return;
-  petWindow.setIgnoreMouseEvents(next, { forward: true });
+  // The main process already samples the real cursor. Do not enable Electron
+  // 37's legacy child-window mouse forwarding just to maintain hover state.
+  petWindow.setIgnoreMouseEvents(next, { forward: false });
   mouseIgnored = next;
+  traceInput("ignore", { value: next });
 }
 function updatePetInput(point = screen.getCursorScreenPoint()) {
   const bounds = getPetBounds();
   if (!bounds) return;
   setPetMouseIgnored(overlayState.shouldIgnore(point, bounds, { dragging: Boolean(activeDrag) }));
 }
-function restorePetLayer() {
+function restorePetLayer(reassert = false) {
   if (!petReady || !petWindow || petWindow.isDestroyed() || app.isQuitting) return;
   // moveTop changes z-order, not keyboard focus. Never use show()/focus() on
   // this overlay; explicit chat opening is the only activating operation.
-  petWindow.setAlwaysOnTop(true, "floating");
+  if (reassert) petWindow.setAlwaysOnTop(false);
+  petWindow.setAlwaysOnTop(true, PET_TOPMOST_LEVEL);
   if (!petWindow.isVisible()) petWindow.showInactive();
   if (!activeDrag) petWindow.moveTop();
   updatePetInput();
@@ -191,7 +206,7 @@ function recoverPetRenderer() {
   mouseIgnored = null;
   setPetMouseIgnored(false);
   petWindow.loadFile(path.join(__dirname, "pet.html"));
-  restorePetLayer();
+  restorePetLayer(true);
 }
 function schedulePetRecovery(delay = 400) {
   if (app.isQuitting || recoveryTimer) return;
@@ -250,11 +265,11 @@ function createPetWindow() {
     icon: iconPath,
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
   });
-  petWindow.setAlwaysOnTop(true, "floating");
+  petWindow.setAlwaysOnTop(true, PET_TOPMOST_LEVEL);
   petWindow.once("ready-to-show", () => {
     if (petWindow && !petWindow.isDestroyed()) {
       petReady = true;
-      restorePetLayer();
+      restorePetLayer(true);
     }
   });
   // Repair initial non-client/DPI rounding once before the renderer is shown.
@@ -262,11 +277,17 @@ function createPetWindow() {
   petWindow.loadFile(path.join(__dirname, "pet.html"));
   // This window intentionally never owns keyboard focus. Losing keyboard
   // focus is not proof that the physical mouse button has been released.
-  petWindow.on("restore", restorePetLayer);
+  petWindow.on("restore", () => restorePetLayer(true));
   petWindow.on("show", () => { if (petReady) updatePetInput(); });
   petWindow.on("unresponsive", () => schedulePetRecovery(5000));
   petWindow.on("responsive", () => { clearTimeout(recoveryTimer); recoveryTimer = null; restorePetLayer(); });
   petWindow.webContents.on("render-process-gone", () => schedulePetRecovery());
+  petWindow.webContents.on("before-mouse-event", (_, input) => {
+    if (inputProbe && input.type !== "mouseMove") traceInput("native-mouse", {
+      event: input.type, button: input.button, clickCount: input.clickCount,
+      x: input.x, y: input.y, ignored: mouseIgnored
+    });
+  });
   petWindow.webContents.on("did-finish-load", () => {
     clearTimeout(recoveryTimer); recoveryTimer = null;
     overlayState.reset(); mouseIgnored = null; updatePetInput();
@@ -322,12 +343,18 @@ else app.whenReady().then(() => {
   app.setAppUserModelId("com.personal.ronova.ai.pet");
   createPetWindow(); createChatWindow(); createTray();
   let lastCursorMessage = 0;
+  let lastInputTrace = 0;
   cursorTimer = setInterval(() => {
     if (!petWindow || petWindow.isDestroyed()) return;
     const point = screen.getCursorScreenPoint();
     // Native hit-testing must keep working even if a renderer message is late.
     updatePetInput(point);
     const now = Date.now();
+    if (inputProbe && now - lastInputTrace >= 1000) {
+      lastInputTrace = now;
+      traceInput("status", { cursor: point, bounds: getPetBounds(), ignored: mouseIgnored,
+        dragging: Boolean(activeDrag), topmost: petWindow.isAlwaysOnTop(), visible: petWindow.isVisible() });
+    }
     if (now - lastCursorMessage >= 100) {
       lastCursorMessage = now;
       send(petWindow, "cursor:update", { ...point, bounds: getPetBounds() });
