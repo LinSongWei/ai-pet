@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld("ronovaAPI", {
   onPetMessage: (callback) => listen("pet:message", callback),
   sendToPet: (message) => ipcRenderer.send("pet:message", message),
   setMousePassthrough: (enabled) => ipcRenderer.send("pet:passthrough", enabled),
+  setHitRegions: (rectangles) => ipcRenderer.send("pet:hit-regions", rectangles),
   showChat: () => ipcRenderer.send("chat:show"),
   hideChat: () => ipcRenderer.send("chat:hide"),
   onSettingsChanged: (callback) => listen("settings:changed", callback),

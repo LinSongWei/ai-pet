@@ -15,6 +15,7 @@ let bounds = { x: 300, y: 100, width: 304, height: 360 };
 let area = { x: 0, y: 0, width: 1920, height: 1080 };
 let scaleFactor = 1;
 let nativeWrites = 0;
+let ignoringMouse = false;
 const noop = () => {};
 const electron = {
   app: {
@@ -45,6 +46,7 @@ globalThis.dragQA = { injectWindow: value => { petWindow = value; }, state: () =
 context.dragQA.injectWindow({
   isDestroyed: () => false,
   getBounds: () => ({ ...bounds }),
+  setIgnoreMouseEvents(enabled) { ignoringMouse = enabled; },
   setPosition() { throw new Error("Native setPosition must not re-enter the fractional-DPI size feedback loop."); },
   setBounds(next) {
     nativeWrites++;
@@ -66,6 +68,9 @@ const end = (id) => events.get("pet:drag-end")({}, { requestId: id });
 assert.equal(start(undefined), null);
 assert.equal(context.dragQA.state(), null);
 assert.equal(start("drag-1").requestId, "drag-1");
+assert.equal(ignoringMouse, false, "starting a drag must explicitly accept mouse input");
+events.get("pet:passthrough")({}, true);
+assert.equal(ignoringMouse, false, "a stale pass-through command must not disable drag input");
 assert.equal(timers.size, 1);
 assert.equal(start("drag-2").requestId, "drag-2");
 assert.equal(timers.size, 1, "restarting drag must clear the old polling timer");

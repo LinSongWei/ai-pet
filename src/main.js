@@ -6,6 +6,7 @@ const path = require("path");
 const { randomUUID } = require("crypto");
 const { updateDragDirection } = require("./drag-direction");
 const { PET_WINDOW_SIZE, constrainPetBounds, petBoundsFromNative } = require("./window-geometry");
+const { createOverlayState } = require("./overlay-state");
 const { ALLOWED_EMOTIONS, buildSystemPrompt, detectEmotion, readCompletion, cleanMessages } = require("./ai-client");
 
 app.disableHardwareAcceleration();
@@ -28,6 +29,11 @@ let chatWindow;
 let tray;
 let cursorTimer;
 let dragTimer;
+let overlayTimer;
+let recoveryTimer;
+let petReady = false;
+let mouseIgnored = null;
+const overlayState = createOverlayState();
 let activeDrag = null;
 const requests = new Map();
 const iconPath = path.join(__dirname, "../assets/app-icon.ico");
@@ -152,6 +158,45 @@ async function requestAI({ messages, purpose: requestedPurpose } = {}) {
 function getPetBounds() {
   return petWindow && !petWindow.isDestroyed() ? petBoundsFromNative(petWindow.getBounds()) : null;
 }
+function setPetMouseIgnored(enabled) {
+  if (!petWindow || petWindow.isDestroyed()) return;
+  // The native host owns this flag. An old renderer message must never make
+  // an active drag click-through or disagree with a cached renderer boolean.
+  const next = activeDrag ? false : Boolean(enabled);
+  if (next === mouseIgnored) return;
+  petWindow.setIgnoreMouseEvents(next, { forward: true });
+  mouseIgnored = next;
+}
+function updatePetInput(point = screen.getCursorScreenPoint()) {
+  const bounds = getPetBounds();
+  if (!bounds) return;
+  setPetMouseIgnored(overlayState.shouldIgnore(point, bounds, { dragging: Boolean(activeDrag) }));
+}
+function restorePetLayer() {
+  if (!petReady || !petWindow || petWindow.isDestroyed() || app.isQuitting) return;
+  // moveTop changes z-order, not keyboard focus. Never use show()/focus() on
+  // this overlay; explicit chat opening is the only activating operation.
+  petWindow.setAlwaysOnTop(true, "floating");
+  if (!petWindow.isVisible()) petWindow.showInactive();
+  if (!activeDrag) petWindow.moveTop();
+  updatePetInput();
+}
+function recoverPetRenderer() {
+  clearTimeout(recoveryTimer);
+  recoveryTimer = null;
+  if (!petWindow || petWindow.isDestroyed() || app.isQuitting) return;
+  endDrag("renderer-recovery");
+  stopRequests("monologue");
+  overlayState.reset();
+  mouseIgnored = null;
+  setPetMouseIgnored(false);
+  petWindow.loadFile(path.join(__dirname, "pet.html"));
+  restorePetLayer();
+}
+function schedulePetRecovery(delay = 400) {
+  if (app.isQuitting || recoveryTimer) return;
+  recoveryTimer = setTimeout(recoverPetRenderer, delay);
+}
 function positionPet(x, y, area) {
   const bounds = getPetBounds();
   if (!bounds) return null;
@@ -189,6 +234,7 @@ function endDrag(reason = "released", requestId) {
   const previous = activeDrag;
   activeDrag = null;
   if (previous) send(petWindow, "pet:drag-released", { requestId: previous.requestId, moved: previous.moved, direction: previous.direction, reason });
+  updatePetInput();
 }
 
 function createPetWindow() {
@@ -196,6 +242,7 @@ function createPetWindow() {
   petWindow = new BrowserWindow({
     ...PET_WINDOW_SIZE, x: area.x + Math.max(0, area.width - 334), y: area.y + Math.max(0, area.height - 380),
     frame: false, transparent: true, resizable: false, alwaysOnTop: true, skipTaskbar: true, hasShadow: false,
+    minimizable: false, maximizable: false, fullscreenable: false,
     // Mouse interaction belongs to the overlay; keyboard focus stays with the
     // user's foreground application. Native activation occurs before DOM
     // preventDefault(), so the BrowserWindow itself must be non-focusable.
@@ -205,13 +252,31 @@ function createPetWindow() {
   });
   petWindow.setAlwaysOnTop(true, "floating");
   petWindow.once("ready-to-show", () => {
-    if (petWindow && !petWindow.isDestroyed()) petWindow.showInactive();
+    if (petWindow && !petWindow.isDestroyed()) {
+      petReady = true;
+      restorePetLayer();
+    }
   });
   // Repair initial non-client/DPI rounding once before the renderer is shown.
   positionPet(area.x + Math.max(0, area.width - 334), area.y + Math.max(0, area.height - 380), area);
   petWindow.loadFile(path.join(__dirname, "pet.html"));
-  petWindow.on("blur", () => endDrag("blur"));
-  petWindow.on("closed", () => { endDrag(); petWindow = null; });
+  // This window intentionally never owns keyboard focus. Losing keyboard
+  // focus is not proof that the physical mouse button has been released.
+  petWindow.on("restore", restorePetLayer);
+  petWindow.on("show", () => { if (petReady) updatePetInput(); });
+  petWindow.on("unresponsive", () => schedulePetRecovery(5000));
+  petWindow.on("responsive", () => { clearTimeout(recoveryTimer); recoveryTimer = null; restorePetLayer(); });
+  petWindow.webContents.on("render-process-gone", () => schedulePetRecovery());
+  petWindow.webContents.on("did-finish-load", () => {
+    clearTimeout(recoveryTimer); recoveryTimer = null;
+    overlayState.reset(); mouseIgnored = null; updatePetInput();
+    if (petReady) restorePetLayer();
+  });
+  petWindow.on("closed", () => {
+    petReady = false;
+    clearTimeout(recoveryTimer); recoveryTimer = null;
+    endDrag(); petWindow = null; mouseIgnored = null; overlayState.reset();
+  });
 }
 function createChatWindow() {
   chatWindow = new BrowserWindow({
@@ -226,12 +291,14 @@ function createChatWindow() {
 function showChat() {
   if (!app.isReady()) { app.whenReady().then(showChat); return; }
   if (!chatWindow || chatWindow.isDestroyed()) createChatWindow();
+  endDrag("chat-opened");
   chatWindow.show(); chatWindow.focus();
 }
 function returnHome() {
   endDrag("return-home");
   const area = screen.getPrimaryDisplay().workArea;
   positionPet(area.x + area.width - 334, area.y + area.height - 380, area);
+  restorePetLayer();
   send(petWindow, "pet:message", { emotion: "observe" });
 }
 function createTray() {
@@ -242,6 +309,7 @@ function createTray() {
     { label: "打开「余烬之间」", click: showChat },
     { label: "请她整理羽毛", click: () => send(petWindow, "pet:message", { emotion: "feather" }) },
     { label: "回到屏幕右下角", click: returnHome },
+    { label: "恢复若娜瓦显示与操作", click: recoverPetRenderer },
     { type: "separator" },
     { label: "退出若娜瓦桌宠", click: () => { app.isQuitting = true; app.quit(); } }
   ]));
@@ -253,11 +321,19 @@ if (!lock) app.quit();
 else app.whenReady().then(() => {
   app.setAppUserModelId("com.personal.ronova.ai.pet");
   createPetWindow(); createChatWindow(); createTray();
+  let lastCursorMessage = 0;
   cursorTimer = setInterval(() => {
     if (!petWindow || petWindow.isDestroyed()) return;
     const point = screen.getCursorScreenPoint();
-    send(petWindow, "cursor:update", { ...point, bounds: getPetBounds() });
-  }, 120);
+    // Native hit-testing must keep working even if a renderer message is late.
+    updatePetInput(point);
+    const now = Date.now();
+    if (now - lastCursorMessage >= 100) {
+      lastCursorMessage = now;
+      send(petWindow, "cursor:update", { ...point, bounds: getPetBounds() });
+    }
+  }, 32);
+  overlayTimer = setInterval(() => { if (!activeDrag) restorePetLayer(); }, 2500);
   screen.on("display-removed", returnHome);
   screen.on("display-metrics-changed", () => {
     if (petWindow && !activeDrag) { const b = getPetBounds(); positionPet(b.x, b.y); }
@@ -277,7 +353,11 @@ else app.whenReady().then(() => {
 });
 app.on("second-instance", showChat);
 app.on("window-all-closed", () => {});
-app.on("before-quit", () => { app.isQuitting = true; clearInterval(cursorTimer); endDrag(); stopRequests(); });
+app.on("before-quit", () => {
+  app.isQuitting = true;
+  clearInterval(cursorTimer); clearInterval(overlayTimer); clearTimeout(recoveryTimer);
+  endDrag(); stopRequests();
+});
 
 ipcMain.handle("settings:get", readSettings);
 ipcMain.handle("settings:save", (_, next) => { const saved = writeSettings(next); broadcast("settings:changed", saved); return saved; });
@@ -297,6 +377,7 @@ ipcMain.handle("pet:drag-start", (_, { requestId } = {}) => {
   const bounds = getPetBounds();
   const position = positionPet(bounds.x, bounds.y) || bounds;
   activeDrag = { requestId, start: cursor, last: cursor, position: { x: position.x, y: position.y }, direction: null, pendingDirection: null, pendingDistance: 0, moved: false };
+  setPetMouseIgnored(false);
   dragTimer = setInterval(moveDrag, 16);
   return { requestId, cursor, petBounds: getPetBounds() };
 });
@@ -306,7 +387,14 @@ ipcMain.on("pet:drag-move", (_, { requestId } = {}) => {
 ipcMain.on("pet:drag-end", (_, { requestId } = {}) => {
   if (typeof requestId === "string" && requestId === activeDrag?.requestId) endDrag("released", requestId);
 });
-ipcMain.on("pet:passthrough", (_, enabled) => petWindow?.setIgnoreMouseEvents(Boolean(enabled), { forward: true }));
+ipcMain.on("pet:hit-regions", (event, rectangles) => {
+  if (!petWindow || event.sender !== petWindow.webContents) return;
+  overlayState.updateRegions(rectangles);
+  updatePetInput();
+});
+// Compatibility with an older/pre-reload renderer: do not trust a delayed
+// boolean; recompute from the current native cursor and current drag instead.
+ipcMain.on("pet:passthrough", () => updatePetInput());
 ipcMain.on("pet:message", (_, message = {}) => send(petWindow, "pet:message", {
   text: typeof message.text === "string" ? message.text.slice(0, 2000) : "",
   emotion: ALLOWED_EMOTIONS.has(message.emotion) ? message.emotion : undefined

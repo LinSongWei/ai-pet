@@ -54,7 +54,31 @@ let talkTimer;
 let cursorNear = false;
 let cursorCooldown = 0;
 let lastUserInteraction = performance.now();
-let passthrough = false;
+let hitRegionUpdatePending = false;
+
+function scheduleHitRegionUpdate() {
+  if (!api.setHitRegions || hitRegionUpdatePending) return;
+  hitRegionUpdatePending = true;
+  requestAnimationFrame(() => {
+    hitRegionUpdatePending = false;
+    const rectangles = [pet, bubble, menu]
+      .filter(node => !node.classList.contains("hidden"))
+      .map(node => {
+        const rect = node.getBoundingClientRect();
+        return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+      });
+    api.setHitRegions(rectangles);
+  });
+}
+if (typeof ResizeObserver !== "undefined") {
+  const resizeObserver = new ResizeObserver(scheduleHitRegionUpdate);
+  for (const node of [pet, bubble, menu]) resizeObserver.observe(node);
+}
+if (typeof MutationObserver !== "undefined") {
+  const visibilityObserver = new MutationObserver(scheduleHitRegionUpdate);
+  for (const node of [pet, bubble, menu]) visibilityObserver.observe(node, { attributes: true, attributeFilter: ["class", "style"] });
+}
+window.addEventListener("resize", scheduleHitRegionUpdate);
 
 const speech = window.RonovaSpeech.createSpeech({
   render(data) {
@@ -286,11 +310,13 @@ pet.addEventListener("pointerdown", async event => {
   // Capture the pointer before the IPC await so release outside the transparent
   // window still ends a drag, even while its screen position changes.
   const token = { id: event.pointerId, requestId: `drag-${++dragSequence}`, moved: false, direction: null, released: false };
-  drag = token; pet.setPointerCapture(event.pointerId);
-  pet.classList.add("dragging");
+  drag = token;
   try {
+    pet.setPointerCapture(event.pointerId);
+    pet.classList.add("dragging");
     const info = await api.beginPetDrag(token.requestId);
-    if (drag !== token || token.released || !info) { api.endPetDrag(token.requestId); return; }
+    if (drag !== token || token.released) { api.endPetDrag(token.requestId); return; }
+    if (!info || info.requestId !== token.requestId) { releaseDrag(); return; }
   } catch {
     if (drag === token) releaseDrag();
     else api.endPetDrag(token.requestId);
@@ -309,7 +335,7 @@ function releaseDrag() {
   if (!drag) return;
   const token = drag; drag = null; token.released = true;
   api.endPetDrag(token.requestId);
-  if (pet.hasPointerCapture(token.id)) pet.releasePointerCapture(token.id);
+  try { if (pet.hasPointerCapture(token.id)) pet.releasePointerCapture(token.id); } catch { /* pointer already left the native host */ }
   pet.classList.remove("dragging");
   if (token.moved) { activity("pout", { voice: false }); say(random(character.dragLines), 1); }
   else if (!activeChat) setState("idle");
@@ -319,7 +345,6 @@ pet.addEventListener("pointercancel", releaseDrag);
 pet.addEventListener("lostpointercapture", event => {
   if (drag && event.pointerId === drag.id && !pet.hasPointerCapture(event.pointerId)) releaseDrag();
 });
-window.addEventListener("blur", releaseDrag);
 window.addEventListener("mouseup", releaseDrag);
 if (api.onDragReleased) api.onDragReleased(({ requestId }) => {
   if (drag && requestId === drag.requestId) releaseDrag();
@@ -327,13 +352,8 @@ if (api.onDragReleased) api.onDragReleased(({ requestId }) => {
 
 api.onCursor(({ x, y, bounds }) => {
   const lx = x - bounds.x, ly = y - bounds.y;
-  // Leave normal desktop clicks alone in the transparent corners. Active
-  // bubble/menu/pet regions continue receiving all pointer events.
-  const overBubble = !bubble.classList.contains("hidden") && lx >= 6 && lx <= 298 && ly >= 2 && ly <= 112;
-  const overMenu = !menu.classList.contains("hidden") && lx >= 9 && lx <= 295 && ly >= 80 && ly <= 340;
-  const overPet = lx >= 20 && lx <= 284 && ly >= 118 && ly <= 358;
-  const shouldPass = !drag && !overPet && !overBubble && !overMenu;
-  if (shouldPass !== passthrough) { passthrough = shouldPass; api.setMousePassthrough(shouldPass); }
+  // Click-through is maintained by the native host from current coordinates.
+  // This message is for companion reactions only, never the source of input state.
   if (drag || roaming || activeChat || activeMonologue || (speech.snapshot()?.priority ?? 0) >= 3 || performance.now() < busyUntil || !menu.classList.contains("hidden")) return;
   const distance = Math.hypot(lx - 152, ly - 190);
   const near = distance < 100;
@@ -354,6 +374,7 @@ api.onCursor(({ x, y, bounds }) => {
   atlas.onload = () => { atlasReady = true; drawn = ""; setState("idle"); };
   atlas.onerror = () => say("形象素材暂未载入。请重新启动桌宠。", 3);
   atlas.src = "../assets/spritesheet.png";
+  scheduleHitRegionUpdate();
   requestAnimationFrame(animate); lifeTick(); scheduleTalk();
   setTimeout(() => { if (!activeChat && !drag) say(character.startupLine, 1); }, 1500);
 })();
