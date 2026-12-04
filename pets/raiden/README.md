@@ -17,12 +17,21 @@
 
 ## 使用
 
-适用于 Windows x64。[下载雷电将军 1.1.4 安装包](https://github.com/LinSongWei/ai-pet/releases/tag/raiden-v1.1.4)。
+适用于 Windows x64。[下载雷电将军 1.1.5 安装包](https://github.com/LinSongWei/ai-pet/releases/tag/raiden-v1.1.5)。
 升级前先从托盘退出旧版，再覆盖安装。原有设置目录不变。
 
 双击打开聊天，右击触发互动，按住左键拖动。点击角色本身不会抢走正在使用的应用的键盘焦点；打开聊天窗口时才切换焦点。需要时可从托盘选择「恢复雷电将军的显示与操作」。
 
-点击聊天窗口右上角齿轮，填写自己的 DeepSeek API Key；默认模型为 `deepseek-v4-flash`。未配置 Key 也能使用本地动作和台词。Key 只保存在本机应用数据目录，不会被打进安装包。使用 AI 时，聊天文本会发送到所配置的 API 服务。
+点击聊天窗口右上角「配置」，填写自己的 DeepSeek API Key；默认模型为 `deepseek-v4-flash`。未配置 Key 也能使用本地动作和台词。Key 只保存在本机应用数据目录，不会被打进安装包。使用 AI 时，聊天文本会发送到所配置的 API 服务。
+
+1.1.5 重做「天守小憩」聊天窗和陪伴设置。接口地址与模型分行显示；Key 默认隐藏；窄窗可滚动配置并随时保存。改善中文输入法确认、快捷动作保留草稿及请求失败反馈。原有 AI 配置、桌宠动画和置顶拖动逻辑不变。
+
+## 1.1.5 界面预览
+
+<p>
+  <img src="docs/chat-preview.png" width="300" alt="天守小憩聊天界面，显示虚构对话">
+  <img src="docs/settings-preview.png" width="300" alt="陪伴设置分组，使用测试配置">
+</p>
 
 1.1.4 移植若娜瓦的 Windows 窗口修复：避开 Electron 的任务栏后置顶路径、使用固定逻辑尺寸防止缩放取整累积、由主进程控制透明区域穿透，并隔离新旧拖动请求。角色动作、美术、AI 及账号设置保持原样。
 
@@ -37,6 +46,8 @@ npm run dist
 
 安装包输出到 `dist`。使用 Windows x64、Node.js 20 或更新版本。仓库提供运行时素材，不要求另装 Python 或重新生成动画。安装包未签名，Windows 可能显示未知发布者提示。
 
-`npm test` 不打开桌宠，验证窗口层级、缩放坐标和拖动逻辑。Windows 原生检查可运行 `node node_modules/electron/cli.js scripts/check-overlay-native.js`，使用屏幕外的窗口和隔离配置验证实际置顶、非激活与穿透状态，不代替物理鼠标实测。
+`npm test` 不打开桌宠，验证窗口层级、拖动与聊天、配置交互。Windows 原生检查可运行 `node node_modules/electron/cli.js scripts/check-overlay-native.js`，使用屏幕外的窗口和隔离配置验证实际置顶、非激活与穿透状态，不代替物理鼠标实测。
+
+界面冒烟检查可运行 `node node_modules/electron/cli.js scripts/check-chat-ui.js`。使用测试数据，生成预览到 `qa/chat-ui`，不读取真实 Key 或访问模型接口。
 
 本项目是非官方同人作品，角色与相关知识产权属于原权利人。

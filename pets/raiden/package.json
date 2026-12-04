@@ -1,6 +1,6 @@
 {
   "name": "raiden-ai-desktop-pet",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "Q版雷电将军 AI 桌宠，支持 DeepSeek 对话、丰富动作与自主行为",
   "main": "src/main.js",
   "author": "Personal Desktop Pet",
@@ -13,7 +13,7 @@
     "start": "electron .",
     "pack": "node scripts/build.js --dir",
     "dist": "node scripts/build.js",
-    "test": "node scripts/test-main-overlay.js && node scripts/test-pointer-lifecycle.js"
+    "test": "node scripts/test-main-overlay.js && node scripts/test-pointer-lifecycle.js && node scripts/test-chat-behavior.js"
   },
   "devDependencies": {
     "electron": "^37.2.0",

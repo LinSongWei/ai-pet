@@ -5,7 +5,7 @@
 | 角色 | Windows 安装包 | 源码 |
 | --- | --- | --- |
 | 若娜瓦 | [1.0.4](https://github.com/LinSongWei/ai-pet/releases/tag/v1.0.4) | 仓库根目录（见下文） |
-| 雷电将军 | [1.1.4](https://github.com/LinSongWei/ai-pet/releases/tag/raiden-v1.1.4) | [pets/raiden](pets/raiden) |
+| 雷电将军 | [1.1.5](https://github.com/LinSongWei/ai-pet/releases/tag/raiden-v1.1.5) | [pets/raiden](pets/raiden) |
 | 千织 | [1.0.7](https://github.com/LinSongWei/ai-pet/releases/tag/chiori-v1.0.7) | [pets/chiori](pets/chiori) |
 | 零二 | [1.0.8](https://github.com/LinSongWei/ai-pet/releases/tag/zero-two-v1.0.8) | [pets/zero-two](pets/zero-two) |
 
