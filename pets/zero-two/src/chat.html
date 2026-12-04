@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>零二 · 甜蜜驾驶舱</title>
+  <link rel="stylesheet" href="chat.css">
+</head>
+<body>
+  <div class="stars"></div>
+  <header>
+    <div class="portrait-wrap">
+      <img class="portrait" src="../assets/chat-avatar.png" alt="零二">
+      <span class="online-dot"></span>
+    </div>
+    <div class="identity">
+      <div class="eyebrow">CODE:002 · STRELIZIA</div>
+      <strong>零二 <em>ZERO TWO</em></strong>
+      <small><i></i> 正在桌面寻找 Darling</small>
+    </div>
+    <button id="settingsBtn" class="icon-button" title="设置" aria-label="设置">⚙</button>
+  </header>
+
+  <div class="thread-divider"><span></span><b>♥</b><span></span></div>
+
+  <main id="messages">
+    <div class="date-chip">TODAY · 与零二并肩</div>
+    <div class="message assistant">
+      <span class="speaker">ZERO TWO</span>
+      找到你了，Darling。想聊天，还是陪我去找点甜的？
+    </div>
+  </main>
+
+  <nav class="quick-actions" aria-label="快捷互动">
+    <button type="button" data-prompt="一起吃点蜂蜜和甜食吧。" data-emotion="honey">🍯 甜食时间</button>
+    <button type="button" data-prompt="零二，今天陪我一起加油吧。" data-emotion="salute">◇ 并肩出发</button>
+    <button type="button" data-prompt="给我跳一小段可爱的舞吧。" data-emotion="dance">♪ 跳个舞</button>
+    <button type="button" data-prompt="陪我安静地读一会儿绘本吧。" data-emotion="read">▣ 读绘本</button>
+    <button type="button" data-prompt="抱抱我，零二。" data-emotion="hug">♥ 抱一下</button>
+  </nav>
+
+  <form id="composer">
+    <div class="input-shell">
+      <textarea id="input" rows="2" placeholder="说吧，Darling。我在听……"></textarea>
+      <small>Enter 发送 · Shift + Enter 换行</small>
+    </div>
+    <button class="send-button" type="submit" aria-label="发送">➤</button>
+  </form>
+
+  <section id="settings" class="settings-layer hidden">
+    <div class="settings-card">
+      <div class="settings-heading">
+        <div><span>CODE:002 PERSONAL LINK</span><h3>DeepSeek 智能设置</h3></div>
+        <button id="cancelSettings" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="settings-scroll">
+        <label>
+          <span>DeepSeek API Key</span>
+          <input id="apiKey" type="password" placeholder="sk-...">
+          <em>密钥只保存在当前电脑，不会进入安装包。</em>
+        </label>
+        <div class="field-grid">
+          <label><span>接口地址</span><input id="baseUrl" value="https://api.deepseek.com"></label>
+          <label><span>模型</span><input id="model" value="deepseek-v4-flash"></label>
+        </div>
+        <label><span>零二如何称呼你</span><input id="userName" value="Darling"></label>
+        <div class="toggle-row">
+          <div><strong>允许 AI 自言自语</strong><small>她会聊甜食、绘本、天空与陪伴</small></div>
+          <label class="switch"><input id="autoTalk" type="checkbox" checked><i></i></label>
+        </div>
+        <label><span>自言自语间隔（分钟）</span><input id="autoTalkMinutes" type="number" min="1" max="120" value="5"></label>
+        <div class="toggle-row">
+          <div><strong>开机自动启动</strong><small>登录 Windows 后让零二回到桌面</small></div>
+          <label class="switch"><input id="launchAtLogin" type="checkbox"><i></i></label>
+        </div>
+      </div>
+      <div class="settings-actions"><button id="saveSettings" type="button">保存连接</button></div>
+    </div>
+  </section>
+  <script src="chat.js"></script>
+</body>
+</html>

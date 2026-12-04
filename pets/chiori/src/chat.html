@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>千织 · 千织屋工作间</title>
+  <link rel="stylesheet" href="chat.css">
+</head>
+<body>
+  <div class="pattern"></div>
+  <header>
+    <div class="portrait-wrap">
+      <img class="portrait" src="../assets/chat-avatar.png" alt="">
+      <span class="online-dot"></span>
+    </div>
+    <div class="identity">
+      <div class="eyebrow">CHIORIYA BOUTIQUE · FONTAINE</div>
+      <strong>千织</strong>
+      <small><i></i> 正在工作间寻找灵感</small>
+    </div>
+    <button id="settingsBtn" class="icon-button" title="设置" aria-label="设置">⚙</button>
+  </header>
+
+  <div class="thread-divider"><span></span><b>✂</b><span></span></div>
+
+  <main id="messages">
+    <div class="date-chip">今日 · 千织屋工作间</div>
+    <div class="message assistant">
+      <span class="speaker">千织</span>
+      欢迎。想聊天、改衣服，还是只想在这里坐会儿？直接说就好。
+    </div>
+  </main>
+
+  <nav class="quick-actions" aria-label="快捷互动">
+    <button type="button" data-prompt="帮我想一个新的穿搭灵感吧。" data-emotion="inspire">✎ 找灵感</button>
+    <button type="button" data-prompt="帮我看看今天这身搭配怎么样？" data-emotion="measure">📏 看搭配</button>
+    <button type="button" data-prompt="叫袖出来陪我们一会儿吧。" data-emotion="tamoto">✿ 叫袖来</button>
+    <button type="button" data-prompt="先休息一下，喝杯黑咖啡吧。" data-emotion="coffee">☕ 黑咖啡</button>
+    <button type="button" data-prompt="展示一下你的双剑技巧吧。" data-emotion="battle">⚔ 双剑</button>
+  </nav>
+
+  <form id="composer">
+    <div class="input-shell">
+      <textarea id="input" rows="2" placeholder="有话直说，千织在听……"></textarea>
+      <small>Enter 发送 · Shift + Enter 换行</small>
+    </div>
+    <button class="send-button" type="submit" aria-label="发送">➤</button>
+  </form>
+
+  <section id="settings" class="settings-layer hidden">
+    <div class="settings-card">
+      <div class="settings-heading">
+        <div><span>工作间配置</span><h3>DeepSeek 智能设置</h3></div>
+        <button id="cancelSettings" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="settings-scroll">
+        <label>
+          <span>DeepSeek API Key</span>
+          <input id="apiKey" type="password" placeholder="sk-...">
+          <em>密钥只保存在当前电脑，不会进入安装包。</em>
+        </label>
+        <div class="field-grid">
+          <label><span>接口地址</span><input id="baseUrl" value="https://api.deepseek.com"></label>
+          <label><span>模型</span><input id="model" value="deepseek-v4-flash"></label>
+        </div>
+        <label><span>千织如何称呼你</span><input id="userName" value="旅行者"></label>
+        <div class="toggle-row">
+          <div><strong>允许 AI 自言自语</strong><small>她会聊设计、咖啡、客人与灵感</small></div>
+          <label class="switch"><input id="autoTalk" type="checkbox" checked><i></i></label>
+        </div>
+        <label><span>自言自语间隔（分钟）</span><input id="autoTalkMinutes" type="number" min="1" max="120" value="5"></label>
+        <div class="toggle-row">
+          <div><strong>开机自动启动</strong><small>登录 Windows 后打开千织屋</small></div>
+          <label class="switch"><input id="launchAtLogin" type="checkbox"><i></i></label>
+        </div>
+      </div>
+      <div class="settings-actions"><button id="saveSettings" type="button">保存配置</button></div>
+    </div>
+  </section>
+  <script src="chat.js"></script>
+</body>
+</html>

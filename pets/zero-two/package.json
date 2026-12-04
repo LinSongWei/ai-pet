@@ -1,0 +1,64 @@
+{
+  "name": "zero-two-ai-desktop-pet",
+  "version": "1.0.8",
+  "description": "Q版零二 AI 桌宠，支持 DeepSeek 对话、零二专属动作与自主行为",
+  "main": "src/main.js",
+  "author": "Personal Desktop Pet",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "node scripts/start.js",
+    "pack": "node scripts/build.js --dir",
+    "dist": "node scripts/build.js",
+    "test": "node scripts/test_motion.js && node scripts/test_chat_sync.js && node scripts/test-drag-ipc.js && node scripts/test-overlay-lifecycle.js && node scripts/test-pointer-lifecycle.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "electron": "^37.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.personal.zerotwo.ai.pet",
+    "productName": "零二AI桌宠",
+    "electronDist": "node_modules/electron/dist",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/app-icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Zero-Two-AI-Desktop-Pet-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "零二AI桌宠",
+      "installerIcon": "assets/app-icon.ico",
+      "uninstallerIcon": "assets/app-icon.ico",
+      "installerHeaderIcon": "assets/app-icon.ico",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "allowScripts": {
+    "electron@37.10.3": true,
+    "electron-winstaller@5.4.0": true
+  }
+}

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>雷电将军 · 天守小憩</title>
+  <link rel="stylesheet" href="chat.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+
+  <header>
+    <div class="portrait-wrap">
+      <div class="portrait-ring"></div>
+      <img class="portrait" src="../assets/chat-avatar.png" alt="">
+      <span class="online-dot"></span>
+    </div>
+    <div class="identity">
+      <div class="eyebrow">PLANE OF EUTHYMIA</div>
+      <strong>雷电将军</strong>
+      <small><span></span> 正在天守阁陪伴你</small>
+    </div>
+    <button id="settingsBtn" class="icon-button" title="设置" aria-label="设置">⚙</button>
+  </header>
+
+  <div class="electro-divider"><i></i><b>✦</b><i></i></div>
+
+  <main id="messages">
+    <div class="date-chip">今日 · 天守小憩</div>
+    <div class="message assistant">
+      <span class="speaker">将军</span>
+      旅行者，欢迎回来。工作辛苦时，就来这里陪我说说话吧。
+    </div>
+  </main>
+
+  <nav class="quick-actions" aria-label="快捷互动">
+    <button type="button" data-prompt="要一起吃三彩团子吗？" data-emotion="dango">🍡 团子时间</button>
+    <button type="button" data-prompt="给我讲讲你正在看的小说吧。" data-emotion="novel">📖 小说时间</button>
+    <button type="button" data-prompt="今天也很可爱，可以卖个萌吗？" data-emotion="cute">♡ 摸摸头</button>
+    <button type="button" data-prompt="跳一小段舞给我看吧。" data-emotion="dance">✦ 跳支舞</button>
+  </nav>
+
+  <form id="composer">
+    <div class="input-shell">
+      <textarea id="input" rows="2" placeholder="与将军说点什么……"></textarea>
+      <small>Enter 发送 · Shift + Enter 换行</small>
+    </div>
+    <button class="send-button" type="submit" aria-label="发送">
+      <span>➤</span>
+    </button>
+  </form>
+
+  <section id="settings" class="settings-layer hidden">
+    <div class="settings-card">
+      <div class="settings-heading">
+        <div>
+          <span>御前配置</span>
+          <h3>DeepSeek 智能设置</h3>
+        </div>
+        <button id="cancelSettings" type="button" aria-label="关闭">×</button>
+      </div>
+
+      <div class="settings-scroll">
+        <label>
+          <span>DeepSeek API Key</span>
+          <input id="apiKey" type="password" placeholder="sk-...">
+          <em>密钥只保存在这台电脑，不会进入安装包。</em>
+        </label>
+        <div class="field-grid">
+          <label><span>接口地址</span><input id="baseUrl" value="https://api.deepseek.com"></label>
+          <label><span>模型</span><input id="model" value="deepseek-v4-flash"></label>
+        </div>
+        <label><span>将军如何称呼你</span><input id="userName" value="旅行者"></label>
+
+        <div class="toggle-row">
+          <div><strong>允许 AI 自言自语</strong><small>她会偶尔分享心情和小故事</small></div>
+          <label class="switch"><input id="autoTalk" type="checkbox" checked><i></i></label>
+        </div>
+        <label>
+          <span>自言自语间隔（分钟）</span>
+          <input id="autoTalkMinutes" type="number" min="1" max="120" value="5">
+        </label>
+        <div class="toggle-row">
+          <div><strong>开机自动启动</strong><small>登录 Windows 后自动陪伴</small></div>
+          <label class="switch"><input id="launchAtLogin" type="checkbox"><i></i></label>
+        </div>
+      </div>
+
+      <div class="settings-actions">
+        <button id="saveSettings" type="button">保存配置</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="chat.js"></script>
+</body>
+</html>

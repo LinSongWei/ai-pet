@@ -1,10 +1,23 @@
-# 若娜瓦 AI 桌宠 · 余烬之间
+# AI 桌宠合集 · Windows x64
+
+每个角色都是独立程序，分别安装、运行和保存设置。只想使用桌宠时，下载对应的 Windows 安装包即可，无需 Node.js。
+
+| 角色 | Windows 安装包 | 源码 |
+| --- | --- | --- |
+| 若娜瓦 | [1.0.4](https://github.com/LinSongWei/ai-pet/releases/tag/v1.0.4) | 仓库根目录（见下文） |
+| 雷电将军 | [1.1.4](https://github.com/LinSongWei/ai-pet/releases/tag/raiden-v1.1.4) | [pets/raiden](pets/raiden) |
+| 千织 | [1.0.7](https://github.com/LinSongWei/ai-pet/releases/tag/chiori-v1.0.7) | [pets/chiori](pets/chiori) |
+| 零二 | [1.0.8](https://github.com/LinSongWei/ai-pet/releases/tag/zero-two-v1.0.8) | [pets/zero-two](pets/zero-two) |
+
+三款旧桌宠均按若娜瓦 1.0.4 的方案修复置顶、鼠标交互和缩放下的拖动。更新时先从托盘退出同一角色的旧版，再覆盖安装。请阅读[安全说明](SECURITY.md)；安装包未做数字签名。
+
+## 若娜瓦 AI 桌宠 · 余烬之间
 
 以《原神》死之执政若娜瓦为灵感的非官方 Windows 桌面陪伴程序。保留克制、威严的角色气质，再加一点偷偷吃点心、被摸头后不肯承认的反差。
 
 **当前版本：1.0.4 · Windows x64 · Electron**
 
-[下载安装包](https://github.com/LinSongWei/ai-pet/releases/latest) · [版本记录](CHANGELOG.md) · [反馈问题](https://github.com/LinSongWei/ai-pet/issues)
+[下载若娜瓦安装包](https://github.com/LinSongWei/ai-pet/releases/tag/v1.0.4) · [版本记录](CHANGELOG.md) · [反馈问题](https://github.com/LinSongWei/ai-pet/issues)
 
 > 安全维护提示：当前 1.0.4 仍沿用 Electron 37.10.3；既有依赖告警尚未完成升级与逐项影响分析，本次窗口修复不代表安全告警已消除。请先阅读 [安全说明](SECURITY.md)。
 
@@ -54,7 +67,7 @@
 
 程序不会读取屏幕、文档或其他应用内容。发送消息时，当前对话内容与角色提示词会提交给你配置的模型接口。请勿在聊天中输入不希望服务商接收的敏感信息。
 
-## 从源码运行
+## 从源码运行若娜瓦
 
 需要 Windows x64、Git、Node.js 20 或更高版本及 npm。先完成依赖安装：
 

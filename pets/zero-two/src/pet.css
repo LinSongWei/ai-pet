@@ -1,0 +1,86 @@
+* { box-sizing: border-box; user-select: none; -webkit-user-drag: none; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; }
+body { font-family: "Microsoft YaHei UI", sans-serif; }
+#stage { position: relative; width: 220px; height: 290px; }
+.pet {
+  position: absolute;
+  left: 14px;
+  bottom: 0;
+  width: 192px;
+  height: 208px;
+  image-rendering: auto;
+  filter: drop-shadow(0 6px 8px rgba(72, 21, 53, .4));
+  cursor: grab;
+  transform-origin: 50% 100%;
+  touch-action: none;
+}
+.pet canvas {
+  display: block;
+  width: 192px;
+  height: 208px;
+  pointer-events: none;
+}
+.pet:active, .pet.dragging { cursor: grabbing; }
+.pet.dragging { filter: drop-shadow(0 8px 10px rgba(109, 26, 63, .48)); }
+.pet.rush { filter: drop-shadow(0 7px 9px rgba(219, 50, 106, .4)); }
+.pet.cursor-play { animation: cursor-play .55s ease-in-out infinite alternate; }
+.bubble {
+  position: absolute;
+  z-index: 7;
+  left: 5px;
+  top: 2px;
+  max-width: 210px;
+  padding: 9px 12px;
+  color: #4a1830;
+  font-size: 13px;
+  line-height: 1.4;
+  background: rgba(255, 244, 249, .97);
+  border: 2px solid #f15a8b;
+  border-radius: 15px 15px 15px 4px;
+  box-shadow: 0 4px 16px rgba(117, 29, 65, .25);
+}
+.bubble::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  bottom: -7px;
+  width: 11px;
+  height: 11px;
+  background: #fff4f9;
+  border-right: 2px solid #f15a8b;
+  border-bottom: 2px solid #f15a8b;
+  transform: rotate(45deg);
+}
+.hidden { display: none !important; }
+.prop { display: none; }
+.mood {
+  position: absolute;
+  pointer-events: none;
+  right: 16px;
+  bottom: 188px;
+  color: #ed4b80;
+  font-size: 27px;
+  z-index: 5;
+  text-shadow: 0 2px 7px rgba(255, 184, 209, .9);
+}
+.bubble { pointer-events: none; }
+.effects { position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: hidden; }
+.effects i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  color: var(--color);
+  font-size: 16px;
+  font-style: normal;
+  text-shadow: 0 1px 6px rgba(126, 30, 72, .35);
+  animation: particle 1.35s ease-out var(--delay) both;
+}
+@keyframes cursor-play {
+  from { transform: translateX(-1px) scale(1); }
+  to { transform: translateX(2px) scale(1.025); }
+}
+@keyframes particle {
+  0% { opacity: 0; transform: translate(0, 8px) scale(.5) rotate(0); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), -52px) scale(1.15) rotate(24deg); }
+}

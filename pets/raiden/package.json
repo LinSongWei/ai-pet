@@ -1,0 +1,67 @@
+{
+  "name": "raiden-ai-desktop-pet",
+  "version": "1.1.4",
+  "description": "Q版雷电将军 AI 桌宠，支持 DeepSeek 对话、丰富动作与自主行为",
+  "main": "src/main.js",
+  "author": "Personal Desktop Pet",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "electron .",
+    "pack": "node scripts/build.js --dir",
+    "dist": "node scripts/build.js",
+    "test": "node scripts/test-main-overlay.js && node scripts/test-pointer-lifecycle.js"
+  },
+  "devDependencies": {
+    "electron": "^37.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.personal.raiden.ai.pet",
+    "productName": "雷电将军AI桌宠",
+    "electronDist": "node_modules/electron/dist",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/app-icon-v1.ico",
+      "assets/tray-v2.png",
+      "assets/chat-avatar.png",
+      "assets/spritesheet-v2.webp",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/app-icon-v1.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Raiden-AI-Desktop-Pet-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "雷电将军AI桌宠",
+      "installerIcon": "assets/app-icon-v1.ico",
+      "uninstallerIcon": "assets/app-icon-v1.ico",
+      "installerHeaderIcon": "assets/app-icon-v1.ico",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "allowScripts": {
+    "electron@37.10.3": true,
+    "electron-winstaller@5.4.0": true
+  }
+}
